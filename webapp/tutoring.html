@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutoring - NIT Trichy Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 NIT Trichy Campus Community</h1>
+            <div class="user-info">
+                <span id="userName"></span>
+                <button onclick="logout()" class="btn btn-sm">Logout</button>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="rides.html">🚗 Ride Sharing</a>
+            <a href="books.html">📚 Book Exchange</a>
+            <a href="studygroups.html">👥 Study Groups</a>
+            <a href="lostfound.html">🔍 Lost & Found</a>
+            <a href="tutoring.html" class="active">🎯 Tutoring</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>🎯 Tutoring Services (SQLite Database)</h2>
+                <button onclick="showAddSession()" class="btn btn-primary">+ Offer Tutoring</button>
+
+                <div id="addSessionForm" class="form-container" style="display: none;">
+                    <h3>Offer Tutoring Service</h3>
+                    <form id="sessionForm">
+                        <div class="form-group">
+                            <label>Subject</label>
+                            <input type="text" id="subject" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" rows="3" required placeholder="Topics you can teach, your expertise, etc."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Availability</label>
+                            <input type="text" id="availability" required placeholder="e.g., Weekends, Mon-Wed 6-8 PM">
+                        </div>
+                        <div class="form-group">
+                            <label>Rate</label>
+                            <input type="text" id="rate" required placeholder="e.g., Free, ₹200/hour">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Session</button>
+                        <button type="button" onclick="hideAddSession()" class="btn">Cancel</button>
+                    </form>
+                </div>
+
+                <div id="sessionsList" class="items-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let currentUser = null;
+
+        async function init() {
+            currentUser = await checkAuthAndGetUser();
+            document.getElementById('userName').textContent = `Hello, ${currentUser.name}`;
+            loadSessions();
+        }
+
+        function showAddSession() {
+            document.getElementById('addSessionForm').style.display = 'block';
+        }
+
+        function hideAddSession() {
+            document.getElementById('addSessionForm').style.display = 'none';
+            document.getElementById('sessionForm').reset();
+        }
+
+        document.getElementById('sessionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const session = {
+                subject: document.getElementById('subject').value,
+                description: document.getElementById('description').value,
+                availability: document.getElementById('availability').value,
+                rate: document.getElementById('rate').value
+            };
+
+            const response = await fetch('/api/tutoring', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(session)
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                hideAddSession();
+                loadSessions();
+            }
+        });
+
+        async function loadSessions() {
+            const response = await fetch('/api/tutoring');
+            const sessions = await response.json();
+            
+            const container = document.getElementById('sessionsList');
+            container.innerHTML = sessions.length === 0 ? 
+                '<p class="empty-state">No tutoring sessions available yet.</p>' :
+                sessions.map(session => `
+                    <div class="item-card">
+                        <div class="item-header">
+                            <h4>${session.subject}</h4>
+                            ${session.tutorEmail === currentUser.email ? 
+                                `<button onclick="deleteSession(${session.id})" class="btn btn-sm btn-danger">Delete</button>` : 
+                                ''}
+                        </div>
+                        <p>${session.description}</p>
+                        <p><strong>Availability:</strong> ${session.availability}</p>
+                        <p><strong>Rate:</strong> ${session.rate}</p>
+                        <p class="item-author">Tutor: ${session.tutorName} (${session.tutorEmail})</p>
+                    </div>
+                `).join('');
+        }
+
+        async function deleteSession(id) {
+            if (confirm('Delete this tutoring session?')) {
+                await fetch(`/api/tutoring?id=${id}`, {method: 'DELETE'});
+                loadSessions();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

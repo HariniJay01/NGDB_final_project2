@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Exchange - NIT Trichy Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 NIT Trichy Campus Community</h1>
+            <div class="user-info">
+                <span id="userName"></span>
+                <button onclick="logout()" class="btn btn-sm">Logout</button>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="rides.html">🚗 Ride Sharing</a>
+            <a href="books.html" class="active">📚 Book Exchange</a>
+            <a href="studygroups.html">👥 Study Groups</a>
+            <a href="lostfound.html">🔍 Lost & Found</a>
+            <a href="tutoring.html">🎯 Tutoring</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>📚 Book Exchange (MongoDB)</h2>
+                <button onclick="showAddBook()" class="btn btn-primary">+ List a Book</button>
+
+                <div id="addBookForm" class="form-container" style="display: none;">
+                    <h3>List Your Book</h3>
+                    <form id="bookForm">
+                        <div class="form-group">
+                            <label>Book Title</label>
+                            <input type="text" id="title" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Author</label>
+                            <input type="text" id="author" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Condition</label>
+                            <select id="condition" required>
+                                <option value="new">New</option>
+                                <option value="like-new">Like New</option>
+                                <option value="good">Good</option>
+                                <option value="fair">Fair</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Price (₹)</label>
+                            <input type="text" id="price" required placeholder="e.g., ₹300 or Free">
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Contact</label>
+                            <input type="text" id="contact" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">List Book</button>
+                        <button type="button" onclick="hideAddBook()" class="btn">Cancel</button>
+                    </form>
+                </div>
+
+                <div id="booksList" class="items-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let currentUser = null;
+
+        async function init() {
+            currentUser = await checkAuthAndGetUser();
+            document.getElementById('userName').textContent = `Hello, ${currentUser.name}`;
+            loadBooks();
+        }
+
+        function showAddBook() {
+            document.getElementById('addBookForm').style.display = 'block';
+        }
+
+        function hideAddBook() {
+            document.getElementById('addBookForm').style.display = 'none';
+            document.getElementById('bookForm').reset();
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const book = {
+                title: document.getElementById('title').value,
+                author: document.getElementById('author').value,
+                condition: document.getElementById('condition').value,
+                price: document.getElementById('price').value,
+                description: document.getElementById('description').value,
+                contact: document.getElementById('contact').value
+            };
+
+            const response = await fetch('/api/books', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(book)
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                hideAddBook();
+                loadBooks();
+            }
+        });
+
+        async function loadBooks() {
+            const response = await fetch('/api/books');
+            const books = await response.json();
+            
+            const container = document.getElementById('booksList');
+            container.innerHTML = books.length === 0 ? 
+                '<p class="empty-state">No books listed yet. Be the first!</p>' :
+                books.map(book => `
+                    <div class="item-card">
+                        <div class="item-header">
+                            <h4>${book.title}</h4>
+                            ${book.userEmail === currentUser.email ? 
+                                `<button onclick="deleteBook('${book.id}')" class="btn btn-sm btn-danger">Delete</button>` : 
+                                ''}
+                        </div>
+                        <p><strong>Author:</strong> ${book.author}</p>
+                        <p><strong>Condition:</strong> ${book.condition}</p>
+                        <p><strong>Price:</strong> ${book.price}</p>
+                        ${book.description ? `<p>${book.description}</p>` : ''}
+                        <p><strong>Contact:</strong> ${book.contact}</p>
+                        <p class="item-author">Listed by ${book.userName}</p>
+                    </div>
+                `).join('');
+        }
+
+        async function deleteBook(id) {
+            if (confirm('Delete this listing?')) {
+                await fetch(`/api/books?id=${id}`, {method: 'DELETE'});
+                loadBooks();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

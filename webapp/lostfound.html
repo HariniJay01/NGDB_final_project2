@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found - NIT Trichy Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 NIT Trichy Campus Community</h1>
+            <div class="user-info">
+                <span id="userName"></span>
+                <button onclick="logout()" class="btn btn-sm">Logout</button>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="rides.html">🚗 Ride Sharing</a>
+            <a href="books.html">📚 Book Exchange</a>
+            <a href="studygroups.html">👥 Study Groups</a>
+            <a href="lostfound.html" class="active">🔍 Lost & Found</a>
+            <a href="tutoring.html">🎯 Tutoring</a>
+        </nav>
+
+        <main>
+            <section>
+                <h2>🔍 Lost & Found (SQLite Database)</h2>
+                <button onclick="showAddItem()" class="btn btn-primary">+ Report Item</button>
+
+                <div id="addItemForm" class="form-container" style="display: none;">
+                    <h3>Report Lost or Found Item</h3>
+                    <form id="itemForm">
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select id="type" required>
+                                <option value="lost">Lost</option>
+                                <option value="found">Found</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Item Name</label>
+                            <input type="text" id="itemName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" rows="3" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input type="text" id="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit</button>
+                        <button type="button" onclick="hideAddItem()" class="btn">Cancel</button>
+                    </form>
+                </div>
+
+                <div id="itemsList" class="items-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let currentUser = null;
+
+        async function init() {
+            currentUser = await checkAuthAndGetUser();
+            document.getElementById('userName').textContent = `Hello, ${currentUser.name}`;
+            loadItems();
+        }
+
+        function showAddItem() {
+            document.getElementById('addItemForm').style.display = 'block';
+        }
+
+        function hideAddItem() {
+            document.getElementById('addItemForm').style.display = 'none';
+            document.getElementById('itemForm').reset();
+        }
+
+        document.getElementById('itemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const item = {
+                type: document.getElementById('type').value,
+                itemName: document.getElementById('itemName').value,
+                description: document.getElementById('description').value,
+                location: document.getElementById('location').value,
+                date: document.getElementById('date').value
+            };
+
+            const response = await fetch('/api/lostfound', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(item)
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                hideAddItem();
+                loadItems();
+            }
+        });
+
+        async function loadItems() {
+            const response = await fetch('/api/lostfound');
+            const items = await response.json();
+            
+            const container = document.getElementById('itemsList');
+            container.innerHTML = items.length === 0 ? 
+                '<p class="empty-state">No items reported yet.</p>' :
+                items.map(item => `
+                    <div class="item-card ${item.status === 'closed' ? 'closed' : ''}">
+                        <div class="item-header">
+                            <h4>${item.type === 'lost' ? '🔴' : '🟢'} ${item.itemName}</h4>
+                            ${item.status === 'open' && item.userEmail === currentUser.email ? 
+                                `<button onclick="closeItem(${item.id})" class="btn btn-sm">Mark as Resolved</button>` : 
+                                ''}
+                        </div>
+                        <p><strong>Type:</strong> ${item.type.toUpperCase()}</p>
+                        <p>${item.description}</p>
+                        <p><strong>Location:</strong> ${item.location}</p>
+                        <p><strong>Date:</strong> ${item.date}</p>
+                        <p><strong>Status:</strong> ${item.status}</p>
+                        <p class="item-author">Reported by ${item.userName} (${item.userEmail})</p>
+                    </div>
+                `).join('');
+        }
+
+        async function closeItem(id) {
+            const response = await fetch('/api/lostfound', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id})
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                loadItems();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

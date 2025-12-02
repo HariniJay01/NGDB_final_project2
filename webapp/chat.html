@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - NIT Trichy Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chat.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 NIT Trichy Campus Community</h1>
+            <div class="user-info">
+                <span id="userName"></span>
+                <button onclick="logout()" class="btn btn-sm">Logout</button>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="rides.html">🚗 Ride Sharing</a>
+            <a href="books.html">📚 Book Exchange</a>
+            <a href="studygroups.html">👥 Study Groups</a>
+            <a href="lostfound.html">🔍 Lost & Found</a>
+            <a href="tutoring.html">🎯 Tutoring</a>
+            <a href="chat.html" class="active">💬 Messages <span id="unreadBadge" class="badge"></span></a>
+        </nav>
+
+        <main>
+            <div class="chat-container">
+                <!-- Left sidebar - Conversations list -->
+                <div class="chat-sidebar">
+                    <div class="sidebar-header">
+                        <h3>Messages</h3>
+                        <button onclick="showNewChatModal()" class="btn btn-sm">+ New Chat</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="searchConversations" placeholder="Search conversations..." onkeyup="filterConversations()">
+                    </div>
+                    <div id="conversationsList" class="conversations-list">
+                        <p class="empty-state">No conversations yet. Start a new chat!</p>
+                    </div>
+                </div>
+
+                <!-- Right side - Chat area -->
+                <div class="chat-main">
+                    <div id="noChatSelected" class="no-chat-selected">
+                        <div class="no-chat-content">
+                            <h2>💬 Welcome to Messages</h2>
+                            <p>Select a conversation from the left or start a new chat</p>
+                            <button onclick="showNewChatModal()" class="btn btn-primary">Start New Chat</button>
+                        </div>
+                    </div>
+
+                    <div id="chatArea" class="chat-area" style="display: none;">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <h3 id="chatUserName"></h3>
+                                <span id="chatUserEmail" class="chat-user-email"></span>
+                            </div>
+                            <button onclick="closeChat()" class="btn btn-sm">Close</button>
+                        </div>
+
+                        <div id="messagesContainer" class="messages-container">
+                            <!-- Messages will be loaded here -->
+                        </div>
+
+                        <div class="message-input-container">
+                            <form id="messageForm" onsubmit="sendMessage(event)">
+                                <input type="text" id="messageInput" placeholder="Type a message..." required autocomplete="off">
+                                <button type="submit" class="btn btn-primary">Send</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Chat Modal -->
+    <div id="newChatModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Start New Chat</h3>
+                <button onclick="closeNewChatModal()" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="searchUsers" placeholder="Search users..." onkeyup="filterUsers()">
+                <div id="usersList" class="users-list">
+                    <p class="loading">Loading users...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/chat.js"></script>
+</body>
+</html>
